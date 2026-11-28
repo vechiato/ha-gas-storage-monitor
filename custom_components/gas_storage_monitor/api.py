@@ -46,9 +46,8 @@ GWH_PER_MSCM = 10.97
 DAY = dt.timedelta(days=1)
 
 
-async def fetch(session, days=5, ahead=8, today=None):
-    """Raw publications from `days` back to `ahead` days forward. Feed to parse() or history()."""
-    today = today or dt.date.today()
+async def fetch(session, today, days=5, ahead=8):
+    """Raw publications from `days` before `today` (UK date) to `ahead` days after. Feed to parse() or history()."""
     body = {
         "publicationIds": list(IDS),
         "fromDate": str(today - dt.timedelta(days=days)),
@@ -138,9 +137,8 @@ def forecast(raw, today):
     return rows
 
 
-def parse(raw, today=None):
-    """Latest value per sensor key up to today, plus `<key>_date` for the gas day it applies to."""
-    today = today or dt.date.today()
+def parse(raw, today):
+    """Latest value per sensor key up to `today` (UK date), plus `<key>_date` for the gas day it applies to."""
     h = history(raw)
     out = {}
     for key, series in h.items():
