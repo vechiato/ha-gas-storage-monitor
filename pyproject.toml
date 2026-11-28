@@ -13,6 +13,11 @@ dev = [
     "mypy",
 ]
 
+[tool.uv]
+# ponytail: HA 2026.10.4 pins pillow==12.3.0, which has security advisories fixed in 13.0.0. Test env only.
+# Remove when the pinned homeassistant requires pillow 13 (HA 2026.11+).
+override-dependencies = ["pillow>=13.0.0"]
+
 [tool.ruff]
 target-version = "py313"  # oldest Python our code runs on: the hacs.json minimum HA
 line-length = 120
