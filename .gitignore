@@ -2,3 +2,9 @@ lab/config/
 lab/credentials.txt
 __pycache__/
 lab/*.png
+.DS_Store
+.venv/
+.coverage
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
