@@ -173,9 +173,16 @@ Install the new version from the Marketplace or HACS, then restart Home Assistan
 
 If you rename the integration's entities, or Home Assistant renames them (for example adding the area name when you choose an area during setup), the dashboard follows: reload the integration under Settings → Devices & services → Gas Storage Monitor → ⋮ → Reload.
 
-## Self-check
+## Tests and linting
 
-`python3 custom_components/gas_storage_monitor/api.py` tests the parser against a canned response.
+```sh
+uv sync                       # dev tools: pytest + HA test harness, mypy, pre-commit
+uv run pre-commit install     # ruff, mypy, codespell, gitleaks etc. on every commit
+uv run pytest                 # parser tests plus config flow and setup against a test HA
+uv run pre-commit run --all-files
+```
+
+CI runs the same checks on every push.
 
 ## Development lab
 

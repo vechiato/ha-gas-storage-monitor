@@ -1,0 +1,75 @@
+# Dev tooling only. The integration itself ships via HACS and has no Python requirements.
+[project]
+name = "ha-gas-storage-monitor"
+version = "0.0.0"  # not released from here: manifest.json holds the real version
+requires-python = ">=3.13"
+
+[dependency-groups]
+dev = [
+    "pre-commit",
+    "pytest-homeassistant-custom-component",  # pins the homeassistant version tested against
+    "home-assistant-frontend",  # the frontend + lovelace manifest dependencies need it at setup
+    "pytest-cov",
+    "mypy",
+]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+extend-exclude = ["lab/config"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # import sorting
+    "UP",           # pyupgrade
+    "B",            # bugbear
+    "SIM",          # simplify
+    "ASYNC",        # blocking calls in the event loop
+    "DTZ",          # naive datetimes
+    "S",            # bandit
+    "RUF",
+    "PL",           # pylint
+    "PT",           # pytest style
+    "BLE",          # blind except
+    "C4",           # comprehensions
+    "LOG", "G",     # logging
+    "T20",          # print
+]
+ignore = [
+    "PLR2004",  # magic values: thresholds are commented where they appear
+    "PLR0913",  # HA signatures decide argument counts
+    "E731",     # lambda assignment
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "PLR2004"]
+"lab/*" = ["T20", "S101", "INP001"]
+# api.py runs standalone without HA, so it can't use dt_util. Callers pass `today` where it matters.
+"custom_components/gas_storage_monitor/api.py" = ["DTZ011"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.13"
+files = ["custom_components"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+source = ["custom_components"]
+
+[tool.codespell]
+skip = "*.png,.git,.venv,lab/config"
+ignore-words-list = "hass"

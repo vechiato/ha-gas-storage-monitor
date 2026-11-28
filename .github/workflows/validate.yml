@@ -7,18 +7,23 @@ on:
     - cron: "0 6 * * 1"  # weekly, to catch new Home Assistant / HACS rules
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   hassfest:
     name: Hassfest
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: home-assistant/actions/hassfest@master
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: home-assistant/actions/hassfest@master  # zizmor: ignore[unpinned-uses] floating on purpose, the weekly run picks up new rules
 
   hacs:
     name: HACS
     runs-on: ubuntu-latest
     steps:
-      - uses: hacs/action@main
+      - uses: hacs/action@main  # zizmor: ignore[unpinned-uses] same
         with:
           category: integration
