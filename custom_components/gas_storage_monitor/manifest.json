@@ -1,6 +1,7 @@
 {
   "domain": "gas_storage_monitor",
   "name": "Gas Storage Monitor",
+  "categories": ["energy"],
   "codeowners": ["@vechiato"],
   "config_flow": true,
   "dependencies": ["frontend", "lovelace", "recorder"],
