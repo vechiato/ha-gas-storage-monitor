@@ -1,3 +1,5 @@
+from typing import Any
+
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
@@ -12,7 +14,9 @@ import voluptuous as vol
 from . import BACKFILL_DAYS, DOMAIN, HISTORY_DAYS
 
 
-def _schema(weather: str | None, history_days=BACKFILL_DAYS) -> vol.Schema:
+# ponytail: Any, not vol.Schema. HA >= 2026.10 types data_schema as probatio.Schema and aliases voluptuous
+# to probatio at runtime; older HA (hacs.json min) has no probatio. Use `import probatio` once min HA >= 2026.10.
+def _schema(weather: str | None, history_days=BACKFILL_DAYS) -> Any:
     # Optional: any weather entity with a forecast (Pirate Weather, Met Office, Met.no, ...).
     return vol.Schema(
         {
