@@ -1,4 +1,5 @@
 """Gas Storage Monitor: national gas storage levels and days of cover."""
+
 import asyncio
 from datetime import datetime, time, timedelta
 import logging
@@ -8,7 +9,7 @@ import re
 from homeassistant.components import frontend
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.components.lovelace.dashboard import LovelaceConfig
-from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.models import StatisticData, StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -59,8 +60,9 @@ def _history_days(entry: ConfigEntry) -> int:
 
 def _pending_backfill(entry: ConfigEntry) -> bool:
     """Sensors added in later versions get their history, and a longer history option gets the older days."""
-    return (any(key not in entry.data.get("backfilled", []) for key in BACKFILL)
-            or _history_days(entry) > entry.data.get("backfilled_days", BACKFILL_DAYS))
+    return any(key not in entry.data.get("backfilled", []) for key in BACKFILL) or _history_days(
+        entry
+    ) > entry.data.get("backfilled_days", BACKFILL_DAYS)
 
 
 async def _fetch_history(session, days: int) -> list:
@@ -91,20 +93,33 @@ async def _backfill(hass: HomeAssistant, entry: ConfigEntry, session) -> None:
         if not (entity_id := reg.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_{key}")):
             continue
         # one hourly row per gas day at 16:00 UK; daily graphs only need one point.
-        stats = [
+        stats: list[StatisticData] = [
             {"start": start, "mean": v, "min": v, "max": v}
             for d, v in sorted(hist[key].items())
             if (start := datetime.combine(d + timedelta(days=shift), time(16), uk)) < now_hour
             and (key not in done or d < old_start)
         ]
-        async_import_statistics(hass, {
-            "source": "recorder", "statistic_id": entity_id, "name": None,
-            "unit_of_measurement": unit, "unit_class": unit_class,
-            "mean_type": StatisticMeanType.ARITHMETIC, "has_sum": False,
-        }, stats)
-    hass.config_entries.async_update_entry(entry, data={
-        **entry.data, "backfilled": [*done, *(k for k in todo if k not in done)], "backfilled_days": want,
-    })
+        async_import_statistics(
+            hass,
+            {
+                "source": "recorder",
+                "statistic_id": entity_id,
+                "name": None,
+                "unit_of_measurement": unit,
+                "unit_class": unit_class,
+                "mean_type": StatisticMeanType.ARITHMETIC,
+                "has_sum": False,
+            },
+            stats,
+        )
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            "backfilled": [*done, *(k for k in todo if k not in done)],
+            "backfilled_days": want,
+        },
+    )
     _LOGGER.info("Backfilled %s days of statistics for %s", want, ", ".join(todo))
 
 
@@ -137,7 +152,7 @@ def _entity_ids(hass: HomeAssistant) -> dict[str, str]:
     reg = er.async_get(hass)
     ids = {}
     for desc in SENSORS:
-        default = f"sensor.{DOMAIN}_{slugify(desc.name)}"
+        default = f"sensor.{DOMAIN}_{slugify(str(desc.name))}"
         if (actual := reg.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_{desc.key}")) and actual != default:
             ids[default] = actual
     return ids
@@ -194,8 +209,13 @@ async def _register_dashboard(hass: HomeAssistant, weather: str | None, days: in
     config = await hass.async_add_executor_job(_load_dashboard, weather, _entity_ids(hass), days)
     hass.data[LOVELACE_DATA].dashboards[DASHBOARD_URL] = _Dashboard(hass, config)
     frontend.async_register_built_in_panel(
-        hass, "lovelace", frontend_url_path=DASHBOARD_URL, sidebar_title="Gas Storage",
-        sidebar_icon="mdi:gas-cylinder", require_admin=False, config={"mode": "yaml"},
+        hass,
+        "lovelace",
+        frontend_url_path=DASHBOARD_URL,
+        sidebar_title="Gas Storage",
+        sidebar_icon="mdi:gas-cylinder",
+        require_admin=False,
+        config={"mode": "yaml"},
     )
 
 
@@ -224,7 +244,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     try:
         await _register_dashboard(hass, entry.options.get("weather"), _history_days(entry))
-    except Exception:  # noqa: BLE001 - sensors must keep working if HA internals change
+    except Exception:  # sensors must keep working if HA internals change
         _LOGGER.exception("Could not register Gas Storage dashboard")
     if _pending_backfill(entry):
         entry.async_create_background_task(hass, _backfill_safe(hass, entry, session), "gas_storage_backfill")
@@ -234,7 +254,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _backfill_safe(hass, entry, session):
     try:
         await _backfill(hass, entry, session)
-    except Exception:  # noqa: BLE001 - history is a nice-to-have; retried on next setup
+    except Exception:  # history is a nice-to-have; retried on next setup
         _LOGGER.exception("Could not backfill gas storage history")
 
 
