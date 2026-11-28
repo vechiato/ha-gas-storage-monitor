@@ -2,19 +2,19 @@
 [project]
 name = "ha-gas-storage-monitor"
 version = "0.0.0"  # not released from here: manifest.json holds the real version
-requires-python = ">=3.13"
+requires-python = ">=3.14.2"  # what the pinned homeassistant needs
 
 [dependency-groups]
 dev = [
     "pre-commit",
-    "pytest-homeassistant-custom-component",  # pins the homeassistant version tested against
+    "pytest-homeassistant-custom-component==0.13.375",  # pins homeassistant==2026.10.4, the version tested against
     "home-assistant-frontend",  # the frontend + lovelace manifest dependencies need it at setup
     "pytest-cov",
     "mypy",
 ]
 
 [tool.ruff]
-target-version = "py313"
+target-version = "py313"  # oldest Python our code runs on: the hacs.json minimum HA
 line-length = 120
 extend-exclude = ["lab/config"]
 
@@ -52,7 +52,7 @@ known-first-party = ["custom_components"]
 combine-as-imports = true
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.13"  # same: checks against the minimum HA's Python, not the test one
 files = ["custom_components"]
 ignore_missing_imports = true
 check_untyped_defs = true
