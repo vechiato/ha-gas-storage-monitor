@@ -69,5 +69,5 @@ asyncio_default_fixture_loop_scope = "function"
 source = ["custom_components"]
 
 [tool.codespell]
-skip = "*.png,.git,.venv,lab/config"
+skip = "*.png,.git,.venv,lab/config,uv.lock"
 ignore-words-list = "hass"
