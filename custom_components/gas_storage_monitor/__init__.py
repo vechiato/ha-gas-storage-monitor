@@ -1,7 +1,7 @@
 """Gas Storage Monitor: national gas storage levels and days of cover."""
 
 import asyncio
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, tzinfo
 import logging
 from pathlib import Path
 import re
@@ -65,13 +65,18 @@ def _pending_backfill(entry: ConfigEntry) -> bool:
     ) > entry.data.get("backfilled_days", BACKFILL_DAYS)
 
 
-async def _fetch_history(session, days: int) -> list:
+def _uk_today(uk: tzinfo | None) -> date:
+    """Today in the UK. Gas days are UK dates, whatever timezone HA or its host runs in."""
+    return dt_util.now(uk).date()
+
+
+async def _fetch_history(session, days: int, today: date) -> list:
     raw = []
     for i, back in enumerate(range(days, 0, -CHUNK_DAYS)):
         if i:
             await asyncio.sleep(CHUNK_PAUSE)
         # chunks overlap by a day, which history() needs for day-on-day values; the last one adds forecasts
-        raw += await api.fetch(session, days=back, ahead=CHUNK_DAYS - back if back > CHUNK_DAYS else 8)
+        raw += await api.fetch(session, today, days=back, ahead=CHUNK_DAYS - back if back > CHUNK_DAYS else 8)
     return raw
 
 
@@ -82,12 +87,14 @@ async def _backfill(hass: HomeAssistant, entry: ConfigEntry, session) -> None:
     have = entry.data.get("backfilled_days", BACKFILL_DAYS)
     want = max(_history_days(entry), have)
     todo = [key for key in BACKFILL if key not in done or want > have]
-    hist = api.history(await _fetch_history(session, want))
-    reg = er.async_get(hass)
     uk = await dt_util.async_get_time_zone("Europe/London")
+    # one date for the whole run: a long backfill pauses between chunks and can cross midnight
+    today = _uk_today(uk)
+    hist = api.history(await _fetch_history(session, want, today))
+    reg = er.async_get(hass)
     now_hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
     # first gas day of the old window or later; everything from there on is already in the recorder
-    old_start = datetime.now(uk).date() - timedelta(days=have)
+    old_start = today - timedelta(days=have)
     for key in todo:
         unit, unit_class, shift = BACKFILL[key]
         if not (entity_id := reg.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_{key}")):
@@ -225,18 +232,20 @@ def _remove_dashboard(hass: HomeAssistant) -> None:
         data.dashboards.pop(DASHBOARD_URL, None)
 
 
-async def _update(session):
-    return api.parse(await api.fetch(session))
+async def _update(session, uk: tzinfo | None) -> dict:
+    today = _uk_today(uk)
+    return api.parse(await api.fetch(session, today), today)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     session = async_get_clientsession(hass)
+    uk = await dt_util.async_get_time_zone("Europe/London")
     entry.runtime_data = coordinator = DataUpdateCoordinator(
         hass,
         logging.getLogger(__name__),
         config_entry=entry,
         name=DOMAIN,
-        update_method=lambda: _update(session),
+        update_method=lambda: _update(session, uk),
         # data lands once a day ~15:30; hourly polling = one small POST/h, picks it up within the hour
         update_interval=timedelta(hours=1),
     )

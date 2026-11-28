@@ -45,8 +45,6 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "PLR2004"]
 "lab/*" = ["T20", "S101", "INP001"]
-# api.py runs standalone without HA, so it can't use dt_util. Callers pass `today` where it matters.
-"custom_components/gas_storage_monitor/api.py" = ["DTZ011"]
 
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
