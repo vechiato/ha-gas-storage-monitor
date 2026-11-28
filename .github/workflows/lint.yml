@@ -21,12 +21,33 @@ jobs:
       - run: uv run pre-commit run --all-files --show-diff-on-failure
 
   pytest:
-    name: Pytest
+    name: Pytest (HA ${{ matrix.ha }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The version pinned in pyproject.toml / uv.lock.
+          - ha: pinned
+            uv-args: ""
+          # The hacs.json minimum. Its Python is too old for requires-python, so it runs outside the project.
+          # Bump these together with hacs.json: pytest-homeassistant-custom-component release that pins that HA,
+          # and home-assistant-frontend from that HA's components/frontend/manifest.json.
+          # ponytail: pycares<5 because aiodns 3.5.0 (pinned by HA 2025.11) breaks on pycares 5; drop with the bump.
+          - ha: "2025.11.0"
+            uv-args: >-
+              --no-project --python 3.13
+              --with pytest-homeassistant-custom-component==0.13.294
+              --with home-assistant-frontend==20251105.0
+              --with pycares<5
+              --with pytest-cov --with mypy
+    env:
+      UV_ARGS: ${{ matrix.uv-args }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
-      - run: uv sync
-      - run: uv run pytest --cov --cov-report=term-missing
+      # UV_ARGS is unquoted on purpose: it holds several arguments.
+      - run: uv run $UV_ARGS pytest --cov --cov-report=term-missing
+      - run: uv run $UV_ARGS mypy
