@@ -4,7 +4,7 @@ import datetime as dt
 
 from custom_components.gas_storage_monitor.api import history, parse
 
-from .conftest import TODAY
+from .conftest import TODAY, _pub
 
 
 def test_parse(sample: list[dict]) -> None:
@@ -41,3 +41,11 @@ def test_parse_empty() -> None:
 
 def test_days_needs_previous_demand(sample: list[dict]) -> None:
     assert list(history(sample)["days"]) == [TODAY]  # 9 Nov stock has no 8 Nov demand
+
+
+def test_implausible_volume_dropped(sample: list[dict]) -> None:
+    # National Gas's provisional NTS input for 2026-12-10 was the real ~273 mscm plus 1,000,000.
+    sample.append(_pub("PUBOBJ635", ("2026-11-10", "1000273.13919")))
+    r = parse(sample, TODAY)
+    assert r["supply_total_gwh"] == round(264.5 * 10.97, 1)
+    assert r["supply_total_gwh_date"] == dt.date(2026, 11, 9)

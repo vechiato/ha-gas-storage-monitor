@@ -43,6 +43,9 @@ LEADS = range(1, 8)
 # fixed GB calorific value, ~39.5 MJ/m3 = 10.97 GWh per mscm; real CV moves ~1%.
 # National Gas publishes daily CV if this ever needs to be exact.
 GWH_PER_MSCM = 10.97
+# Daily NTS volumes peak around 450 mscm. National Gas has published provisional figures 1,000,000
+# mscm too high (gas day 2026-12-10); dropping them leaves the sensor on the last good day until fixed.
+MAX_MSCM = 1000
 DAY = dt.timedelta(days=1)
 
 
@@ -65,8 +68,12 @@ def _series(raw):
         if not (key := IDS.get(item.get("publicationId"))):
             continue
         for p in item.get("publications") or []:
-            if p.get("value") not in (None, ""):
-                s[key][dt.date.fromisoformat(p["applicableFor"])] = float(p["value"])
+            if p.get("value") in (None, ""):
+                continue
+            v = float(p["value"])
+            if v > MAX_MSCM and (key.endswith("_mscm") or key.startswith("fc")):
+                continue
+            s[key][dt.date.fromisoformat(p["applicableFor"])] = v
     return s
 
 

@@ -1,7 +1,7 @@
 """Gas Storage Monitor: national gas storage levels and days of cover."""
 
 import asyncio
-from datetime import date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 import logging
 from pathlib import Path
 import re
@@ -9,13 +9,15 @@ import re
 from homeassistant.components import frontend
 from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.components.lovelace.dashboard import LovelaceConfig
+from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.models import StatisticData, StatisticMeanType
-from homeassistant.components.recorder.statistics import async_import_statistics
+from homeassistant.components.recorder.statistics import async_import_statistics, statistics_during_period
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.json import json_bytes, json_fragment
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util, slugify
@@ -52,6 +54,12 @@ BACKFILL = {
     # Supply by source publishes D+1, like demand.
     **{f"supply_{k}_gwh": ("GWh", "energy", 1) for k in ("total", "beach", "norway", "lng", "storage", "ic")},
 }
+
+# National Gas published gas day 2026-12-10's supply 1,000,000 mscm too high (api.MAX_MSCM now drops
+# such values). Installs that recorded it before then get those hours set to the last good value.
+SPIKE_FROM = datetime(2026, 12, 9, tzinfo=UTC)  # a day early, so the first rows are good
+SPIKE_KEYS = ("supply_total_gwh", "supply_beach_gwh")
+SPIKE_LIMIT = api.MAX_MSCM * api.GWH_PER_MSCM
 
 
 def _history_days(entry: ConfigEntry) -> int:
@@ -128,6 +136,58 @@ async def _backfill(hass: HomeAssistant, entry: ConfigEntry, session) -> None:
         },
     )
     _LOGGER.info("Backfilled %s days of statistics for %s", want, ", ".join(todo))
+
+
+def _spike_fixes(rows: list) -> list[StatisticData]:
+    """Hourly rows over SPIKE_LIMIT, rewritten to the mean of the last good row before them."""
+    fixes: list[StatisticData] = []
+    good = None
+    for row in rows:
+        if (row.get("max") or 0) <= SPIKE_LIMIT:
+            good = row["mean"]
+        elif good is not None:
+            start = dt_util.utc_from_timestamp(row["start"])
+            fixes.append({"start": start, "mean": good, "min": good, "max": good})
+    return fixes
+
+
+async def _repair_spikes(hass: HomeAssistant) -> None:
+    reg = er.async_get(hass)
+    ids = {
+        entity_id: key
+        for key in SPIKE_KEYS
+        if (entity_id := reg.async_get_entity_id("sensor", DOMAIN, f"{DOMAIN}_{key}"))
+    }
+    if not ids:
+        return
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period, hass, SPIKE_FROM, None, set(ids), "hour", None, {"mean", "min", "max"}
+    )
+    for entity_id, rows in stats.items():
+        if not (fixes := _spike_fixes(rows)):
+            continue
+        unit, unit_class, _ = BACKFILL[ids[entity_id]]
+        async_import_statistics(
+            hass,
+            {
+                "source": "recorder",
+                "statistic_id": entity_id,
+                "name": None,
+                "unit_of_measurement": unit,
+                "unit_class": unit_class,
+                "mean_type": StatisticMeanType.ARITHMETIC,
+                "has_sum": False,
+            },
+            fixes,
+        )
+        _LOGGER.info("Repaired %s hours of %s recorded from a bad National Gas figure", len(fixes), entity_id)
+
+
+async def _repair_spikes_safe(hass: HomeAssistant) -> None:
+    try:
+        await _repair_spikes(hass)
+    except Exception:  # cosmetic; retried on next setup
+        _LOGGER.exception("Could not repair gas supply statistics")
 
 
 class _Dashboard(LovelaceConfig):
@@ -257,6 +317,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _LOGGER.exception("Could not register Gas Storage dashboard")
     if _pending_backfill(entry):
         entry.async_create_background_task(hass, _backfill_safe(hass, entry, session), "gas_storage_backfill")
+
+    @callback
+    def _repair(_now=None) -> None:
+        entry.async_create_background_task(hass, _repair_spikes_safe(hass), "gas_storage_repair")
+
+    _repair()
+    # The hour HA restarted in is compiled later from states that can still hold the spike.
+    entry.async_on_unload(async_call_later(hass, timedelta(hours=2), _repair))
     return True
 
 

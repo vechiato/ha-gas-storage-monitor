@@ -5,11 +5,15 @@ import datetime as dt
 from unittest.mock import AsyncMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.statistics import async_import_statistics, statistics_during_period
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.components.recorder.common import async_wait_recording_done
 
 from custom_components.gas_storage_monitor import BACKFILL, DOMAIN
 
@@ -75,3 +79,37 @@ async def test_uses_uk_date(hass: HomeAssistant, mock_fetch: AsyncMock, freezer:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert mock_fetch.await_args.args[1] == dt.date(2026, 6, 11)
+
+
+async def test_repairs_spike(hass: HomeAssistant, mock_fetch: AsyncMock, freezer: FrozenDateTimeFactory) -> None:
+    """Hours recorded from the bad 2026-12-10 supply figure are reset to the last good value."""
+    freezer.move_to("2026-12-11T18:00:00+00:00")
+    entity_id = "sensor.gas_storage_monitor_supply_total"
+    hours = [dt.datetime(2026, 12, 11, h, tzinfo=dt.UTC) for h in (10, 11, 12, 13)]
+    values = (3009.2, 3009.2, 1.1e7, 1.1e7)
+    async_import_statistics(
+        hass,
+        {
+            "source": "recorder",
+            "statistic_id": entity_id,
+            "name": None,
+            "unit_of_measurement": "GWh",
+            "unit_class": "energy",
+            "mean_type": StatisticMeanType.ARITHMETIC,
+            "has_sum": False,
+        },
+        [{"start": h, "mean": v, "min": v, "max": v} for h, v in zip(hours, values, strict=True)],
+    )
+    await async_wait_recording_done(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"backfilled": list(BACKFILL), "backfilled_days": 90}, options={"history_days": "90"}
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+
+    stats = await get_instance(hass).async_add_executor_job(
+        statistics_during_period, hass, hours[0], None, {entity_id}, "hour", None, {"mean", "max"}
+    )
+    assert [(r["mean"], r["max"]) for r in stats[entity_id]] == [(3009.2, 3009.2)] * 4
