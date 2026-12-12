@@ -1,5 +1,7 @@
 {
   "name": "Gas Storage Monitor",
   "homeassistant": "2025.11.0",
-  "country": "GB"
+  "country": "GB",
+  "zip_release": true,
+  "filename": "gas_storage_monitor.zip"
 }

@@ -1,0 +1,37 @@
+# Publish a GitHub release whenever a merge to main bumps the version in
+# manifest.json. HACS and the repo page show the latest release, not the
+# manifest, so without this a version bump never reaches users.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [custom_components/gas_storage_monitor/manifest.json]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create release for the manifest version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version custom_components/gas_storage_monitor/manifest.json)
+          tag="v$version"
+          # Manifest edits that don't change the version, or a release published
+          # by hand first, are left alone.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released; nothing to do"
+            exit 0
+          fi
+          # HACS installs this zip (hacs.json zip_release), so the asset's
+          # download count is the install-and-update count.
+          (cd custom_components/gas_storage_monitor && zip -r -X "$GITHUB_WORKSPACE/gas_storage_monitor.zip" . -x '*__pycache__*')
+          gh release create "$tag" gas_storage_monitor.zip --target "$GITHUB_SHA" --title "$tag" --generate-notes --latest
