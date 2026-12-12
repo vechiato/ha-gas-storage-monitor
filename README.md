@@ -184,6 +184,12 @@ uv run pre-commit run --all-files
 
 CI runs the same checks on every push.
 
+## Releasing
+
+Bump `version` in `custom_components/gas_storage_monitor/manifest.json` and push to main. The Release workflow then publishes a GitHub release for that version, with the integration zipped as an asset. HACS installs that zip, so its download count is the number of installs and updates.
+
+The release notes are the body of the version-bump commit (everything after its first line), and HACS shows them as the changelog. Write them for users: what changed, whether sensors, entity IDs or the dashboard change, and "Restart Home Assistant after updating." Make the bump the last commit in the push, because the workflow reads only the newest one. When releasing through a pull request, the notes come from the merge commit's message, so with squash-and-merge put them in the PR description. A bump commit with no body gets GitHub's list of merged pull requests instead.
+
 ## Development lab
 
 Throwaway HA in Podman. The integration folder is mounted read-only, so restart the container after you change the code.
