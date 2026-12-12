@@ -34,4 +34,8 @@ jobs:
           # HACS installs this zip (hacs.json zip_release), so the asset's
           # download count is the install-and-update count.
           (cd custom_components/gas_storage_monitor && zip -r -X "$GITHUB_WORKSPACE/gas_storage_monitor.zip" . -x '*__pycache__*')
-          gh release create "$tag" gas_storage_monitor.zip --target "$GITHUB_SHA" --title "$tag" --generate-notes --latest
+          # Release notes are the body of the commit that bumped the version, which is
+          # what HACS shows as the changelog; without one, GitHub lists merged PRs.
+          git log -1 --format=%b "$GITHUB_SHA" > notes.md
+          if grep -q . notes.md; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
+          gh release create "$tag" gas_storage_monitor.zip --target "$GITHUB_SHA" --title "$tag" "${notes[@]}" --latest
