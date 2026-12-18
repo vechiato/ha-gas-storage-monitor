@@ -1,6 +1,6 @@
-# Gas Storage Monitor
+# UK Gas Storage Monitor
 
-UK gas storage, demand and supply by source for Home Assistant.
+The UK's national gas storage, demand and supply by source, in Home Assistant. It tracks the country's gas network, not gas in your home: for your own gas use, see Home Assistant's Energy dashboard.
 
 Data comes from the [National Gas operational data API](https://apideveloper.nationalgas.com/s). You don't need an API key. Built for HA Container. It adds no pip packages and makes no Supervisor calls.
 

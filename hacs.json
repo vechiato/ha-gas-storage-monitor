@@ -1,5 +1,5 @@
 {
-  "name": "Gas Storage Monitor",
+  "name": "UK Gas Storage Monitor",
   "homeassistant": "2025.11.0",
   "country": "GB",
   "zip_release": true,
