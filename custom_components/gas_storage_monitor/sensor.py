@@ -19,7 +19,7 @@ SENSORS = [
         device_class=SensorDeviceClass.ENERGY_STORAGE,
         state_class=M,
         suggested_display_precision=0,
-        icon="mdi:gas-cylinder",
+        icon="mdi:storage-tank",
     ),
     SensorEntityDescription(
         key="medium_pct",
@@ -116,7 +116,7 @@ SENSORS = [
             ("beach", "beach terminals", "mdi:waves"),
             ("norway", "Norway (Langeled)", "mdi:pipe"),
             ("lng", "LNG", "mdi:ferry"),
-            ("storage", "storage", "mdi:gas-cylinder"),
+            ("storage", "storage", "mdi:storage-tank"),
             ("ic", "interconnectors", "mdi:swap-horizontal"),
         ]
     ),

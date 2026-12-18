@@ -98,7 +98,7 @@ The integration polls every hour. On first setup it also imports past days into 
 
 ## Dashboard
 
-The integration adds a **Gas Storage** dashboard to the sidebar (`/gas-storage`). It's built from `dashboard.yaml` using built-in cards only, so it's read-only in the UI and updates along with the integration. To customise it, copy that YAML into a dashboard of your own.
+The integration adds a **UK Gas Storage** dashboard to the sidebar (`/gas-storage`). It's built from `dashboard.yaml` using built-in cards only, so it's read-only in the UI and updates along with the integration. To customise it, copy that YAML into a dashboard of your own.
 
 ### Reading the dashboard
 
@@ -106,6 +106,7 @@ Left column, top to bottom:
 
 | On screen | Sensor | How to read it |
 |---|---|---|
+| Line at the top | | What the page covers and when it updates |
 | Date badge next to "UK storage" | Gas day | Which gas day the storage figures are for |
 | **Full** gauge | Percent full | Red below 25 %, amber below 50 %, green above |
 | **Days of cover** gauge | Days of cover | Red below 4 days, amber below 7, green above |
@@ -116,7 +117,7 @@ Left column, top to bottom:
 | **Tomorrow** tile | Demand forecast | |
 | **vs normal temp** tile | Temperature vs normal | Negative = colder than usual |
 | **Rough** tile | Rough percent full | Only shown when Rough holds gas |
-| Badge next to "Supply yesterday" | Supply total | All gas put into the network on the previous gas day |
+| **Total** badge next to "Supply yesterday" | Supply total | All gas put into the network on the previous gas day |
 | **Beach**, **Langeled**, **LNG**, **Storage** tiles | Supply sensors | Where that gas came from (Beach is Supply beach terminals; Langeled is Supply Norway (Langeled)) |
 | **Interconnectors** tile | Supply interconnectors | Only shown when gas is coming in through them |
 | Supply share table | Supply sensors | Each source's share of the day's supply. Beach terminals and Norway (Langeled) are close to flat all winter; LNG and storage cover the rise on cold days |
@@ -158,20 +159,20 @@ Requires Home Assistant 2025.11 or newer.
 
 **Marketplace** (Settings → Marketplace):
 
-1. Search for **Gas Storage Monitor**. If it doesn't show up, select **Add from link** and paste `https://github.com/vechiato/ha-gas-storage-monitor`.
+1. Search for **UK Gas Storage Monitor**. If it doesn't show up, select **Add from link** and paste `https://github.com/vechiato/ha-gas-storage-monitor`.
 2. If asked, connect GitHub. This happens once, only on installs that never had HACS, and only reads public data.
-3. Open **Gas Storage Monitor**, select **Install**, then **Set up**.
+3. Open **UK Gas Storage Monitor**, select **Install**, then **Set up**.
 4. In the **Name and assign** step, leave **Area** empty if you want entity IDs without an area prefix (see [Sensors](#sensors)). You can assign an area later from the device settings without changing the entity IDs.
 
-**HACS** (Home Assistant without the Marketplace): search for **Gas Storage Monitor** in HACS, install it, restart Home Assistant, then add **Gas Storage Monitor** under Settings → Devices & services.
+**HACS** (Home Assistant without the Marketplace): search for **UK Gas Storage Monitor** in HACS, install it, restart Home Assistant, then add **UK Gas Storage Monitor** under Settings → Devices & services.
 
-**Manual:** copy `custom_components/gas_storage_monitor/` into your `config/custom_components/` folder, restart Home Assistant, then add **Gas Storage Monitor** under Settings → Devices & services.
+**Manual:** copy `custom_components/gas_storage_monitor/` into your `config/custom_components/` folder, restart Home Assistant, then add **UK Gas Storage Monitor** under Settings → Devices & services.
 
 ## Updating
 
 Install the new version from the Marketplace or HACS, then restart Home Assistant. A restart is needed because Home Assistant only loads an integration's code when it starts.
 
-If you rename the integration's entities, or Home Assistant renames them (for example adding the area name when you choose an area during setup), the dashboard follows: reload the integration under Settings → Devices & services → Gas Storage Monitor → ⋮ → Reload.
+If you rename the integration's entities, or Home Assistant renames them (for example adding the area name when you choose an area during setup), the dashboard follows: reload the integration under Settings → Devices & services → UK Gas Storage Monitor → ⋮ → Reload.
 
 ## Tests and linting
 

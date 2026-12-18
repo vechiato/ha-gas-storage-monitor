@@ -2,26 +2,26 @@
   "config": {
     "step": {
       "user": {
-        "title": "Gas Storage Monitor",
-        "description": "National gas storage levels and days of cover, from the National Gas operational data API. No API key needed.",
+        "title": "UK Gas Storage Monitor",
+        "description": "Great Britain's national gas storage, demand and supply, from National Gas, the operator of the national gas network. Not for a home gas meter or boiler. No API key needed.",
         "data": {
           "weather": "Weather forecast",
           "history_days": "History to import"
         },
         "data_description": {
-          "weather": "Optional. A weather entity you already have, such as Pirate Weather. Its forecast is shown on the Gas Storage dashboard next to the demand forecast.",
+          "weather": "Optional. A weather entity you already have, such as Pirate Weather. Its forecast is shown on the UK Gas Storage dashboard next to the demand forecast.",
           "history_days": "How far back to load charts and statistics when you set this up. Longer takes a few minutes in the background."
         }
       }
     },
     "abort": {
-      "single_instance_allowed": "Gas Storage Monitor is already configured."
+      "single_instance_allowed": "UK Gas Storage Monitor is already configured."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Gas Storage Monitor",
+        "title": "UK Gas Storage Monitor",
         "data": {
           "weather": "Weather forecast",
           "history_days": "History to import"

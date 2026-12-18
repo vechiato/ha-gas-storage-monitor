@@ -2,13 +2,18 @@
 # integration options; their `entity` is replaced with it. The dashboard is read at setup,
 # so reload the integration after editing this file.
 views:
-  - title: Gas storage
+  - title: UK gas storage
     path: overview
     type: sections
     max_columns: 2
     sections:
       - type: grid
         cards:
+          - type: markdown
+            content: >-
+              Great Britain's national gas network: storage, demand and supply, from National Gas.
+              Updated once a day, around 15:30.
+            grid_options: {columns: 12}
           - type: heading
             heading: UK storage
             heading_style: title
@@ -83,6 +88,8 @@ views:
             badges:
               - type: entity
                 entity: sensor.gas_storage_monitor_supply_total
+                name: Total
+                state_content: [name, state]
                 show_icon: true
           - type: tile
             entity: sensor.gas_storage_monitor_supply_beach_terminals

@@ -1,6 +1,6 @@
 {
   "domain": "gas_storage_monitor",
-  "name": "Gas Storage Monitor",
+  "name": "UK Gas Storage Monitor",
   "categories": ["energy"],
   "codeowners": ["@vechiato"],
   "config_flow": true,
@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/vechiato/ha-gas-storage-monitor/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.11"
+  "version": "0.1.12"
 }

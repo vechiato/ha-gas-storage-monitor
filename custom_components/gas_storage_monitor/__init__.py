@@ -279,8 +279,8 @@ async def _register_dashboard(hass: HomeAssistant, weather: str | None, days: in
         hass,
         "lovelace",
         frontend_url_path=DASHBOARD_URL,
-        sidebar_title="Gas Storage",
-        sidebar_icon="mdi:gas-cylinder",
+        sidebar_title="UK Gas Storage",
+        sidebar_icon="mdi:storage-tank",
         require_admin=False,
         config={"mode": "yaml"},
     )
