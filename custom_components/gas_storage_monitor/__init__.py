@@ -191,22 +191,23 @@ async def _repair_spikes_safe(hass: HomeAssistant) -> None:
 
 
 class _Dashboard(LovelaceConfig):
-    """Read-only dashboard built from dashboard.yaml at setup (reload the integration to refresh)."""
+    """Read-only dashboard from dashboard.yaml. Entity IDs are looked up each time it is opened,
+    because choosing an area after setup renames the entities."""
 
     mode = "yaml"
 
     def __init__(self, hass: HomeAssistant, config: dict) -> None:
         super().__init__(hass, DASHBOARD_URL, {"mode": "yaml"})
-        self._config, self._json = config, json_fragment(json_bytes(config))
+        self._config = config
 
     async def async_get_info(self) -> dict:
         return {"mode": self.mode, "views": len(self._config["views"])}
 
     async def async_load(self, force: bool) -> dict:
-        return self._config
+        return _rewrite(self._config, _entity_ids(self.hass))
 
     async def async_json(self, force: bool) -> json_fragment:
-        return self._json
+        return json_fragment(json_bytes(await self.async_load(force)))
 
 
 _DEFAULT_ID = re.compile(rf"sensor\.{DOMAIN}_[a-z0-9_]+")
@@ -250,9 +251,9 @@ def _set_days(node, days: int) -> None:
             _set_days(v, days)
 
 
-def _load_dashboard(weather: str | None, ids: dict[str, str], days: int = BACKFILL_DAYS) -> dict:
-    """dashboard.yaml with this install's entity IDs, charts covering `days`, and `if_weather`
-    cards pointed at the chosen weather entity or dropped."""
+def _load_dashboard(weather: str | None, days: int = BACKFILL_DAYS) -> dict:
+    """dashboard.yaml with charts covering `days`, and `if_weather` cards pointed at the
+    chosen weather entity or dropped."""
     config = load_yaml_dict(Path(__file__).parent / "dashboard.yaml")
     for section in config["views"][0]["sections"]:
         cards = []
@@ -266,14 +267,13 @@ def _load_dashboard(weather: str | None, ids: dict[str, str], days: int = BACKFI
         section["cards"] = cards
     # daily charts get unreadable past ~6 months; longer history is for the History panel
     _set_days(config, min(days, 180))
-    return _rewrite(config, ids)
+    return config
 
 
 async def _register_dashboard(hass: HomeAssistant, weather: str | None, days: int) -> None:
     # mirrors how lovelace registers its own dashboards; LOVELACE_DATA and LovelaceConfig
     # are internal API, so if a HA update breaks this, only the dashboard is lost.
-    # Entity IDs are read at setup: reload the integration after renaming entities.
-    config = await hass.async_add_executor_job(_load_dashboard, weather, _entity_ids(hass), days)
+    config = await hass.async_add_executor_job(_load_dashboard, weather, days)
     hass.data[LOVELACE_DATA].dashboards[DASHBOARD_URL] = _Dashboard(hass, config)
     frontend.async_register_built_in_panel(
         hass,

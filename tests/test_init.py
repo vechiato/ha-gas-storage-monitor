@@ -5,17 +5,20 @@ import datetime as dt
 from unittest.mock import AsyncMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics, statistics_during_period
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.json import json_bytes
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.components.recorder.common import async_wait_recording_done
 
-from custom_components.gas_storage_monitor import BACKFILL, DOMAIN
+from custom_components.gas_storage_monitor import BACKFILL, DASHBOARD_URL, DOMAIN
 
 from .conftest import TODAY
 
@@ -60,6 +63,17 @@ async def test_setup_and_unload(hass: HomeAssistant, mock_fetch: AsyncMock, free
     assert float(stock.state) == 10400.0
     assert stock.attributes["gas_day"] == TODAY.isoformat()
     assert hass.states.get("sensor.gas_storage_monitor_gas_day").state == TODAY.isoformat()
+
+    # Choosing an area at the end of setup makes Home Assistant rename the entities.
+    dashboard = hass.data[LOVELACE_DATA].dashboards[DASHBOARD_URL]
+    assert b"sensor.gas_storage_monitor_stock" in json_bytes(await dashboard.async_json(False))
+    reg = er.async_get(hass)
+    for old in er.async_entries_for_config_entry(reg, entry.entry_id):
+        reg.async_update_entity(old.entity_id, new_entity_id=old.entity_id.replace("sensor.", "sensor.garden_"))
+    await hass.async_block_till_done()
+    config = json_bytes(await dashboard.async_json(False))
+    assert b"sensor.garden_gas_storage_monitor_stock" in config
+    assert b"sensor.gas_storage_monitor_" not in config  # cards and templates
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.state is ConfigEntryState.NOT_LOADED

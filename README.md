@@ -172,7 +172,7 @@ Requires Home Assistant 2025.11 or newer.
 
 Install the new version from the Marketplace or HACS, then restart Home Assistant. A restart is needed because Home Assistant only loads an integration's code when it starts.
 
-If you rename the integration's entities, or Home Assistant renames them (for example adding the area name when you choose an area during setup), the dashboard follows: reload the integration under Settings → Devices & services → UK Gas Storage Monitor → ⋮ → Reload.
+If you rename the integration's entities, or Home Assistant renames them (for example adding the area name when you choose an area during setup), the dashboard follows: refresh the page if it was already open.
 
 ## Tests and linting
 
